@@ -1,0 +1,68 @@
+[
+  {
+    "job_id": "fix_001",
+    "source": "ashby",
+    "company": "Function Health",
+    "title": "Junior Business Analyst — Preventive Health & Biomarkers",
+    "location": "Remote (Europe / Global)",
+    "url": "https://jobs.ashbyhq.com/functionhealth/example-1",
+    "published_at": "2026-12-28T10:00:00Z",
+    "description": "Async remote HealthTech role focused on preventive medicine, lab biomarker panels, cardiology & endocrinology workflows, unit economics, and basic Python/SQL reporting.",
+    "remote_hint": true
+  },
+  {
+    "job_id": "fix_002",
+    "source": "greenhouse",
+    "company": "Oura",
+    "title": "Python & Automation Intern (Health Data)",
+    "location": "Remote (EU / Relocation to Helsinki)",
+    "url": "https://boards.greenhouse.io/ouraring/jobs/example-2",
+    "published_at": "2026-12-29T12:00:00Z",
+    "description": "Paid internship in digital health and longevity. Write Python and Bash scripts for data quality checks and internal automation. Async-friendly team.",
+    "remote_hint": true
+  },
+  {
+    "job_id": "fix_003",
+    "source": "ashby",
+    "company": "Hippocratic AI",
+    "title": "Clinical Protocol QA & AI Health Evaluator",
+    "location": "Remote",
+    "url": "https://jobs.ashbyhq.com/hippocraticai/example-3",
+    "published_at": "2026-12-27T08:00:00Z",
+    "description": "Review AI health assistant responses against international clinical guidelines in cardiology and endocrinology. Written-first asynchronous evaluation.",
+    "remote_hint": true
+  },
+  {
+    "job_id": "fix_004",
+    "source": "greenhouse",
+    "company": "SomeCorp",
+    "title": "Outbound Sales Development Representative (Cold Calling)",
+    "location": "Remote",
+    "url": "https://example.com/bad-sales",
+    "published_at": "2026-12-29T09:00:00Z",
+    "description": "Make 100 cold calls daily in outbound sales.",
+    "remote_hint": true
+  },
+  {
+    "job_id": "fix_005",
+    "source": "greenhouse",
+    "company": "BigBio",
+    "title": "Senior Staff Python Engineer (8+ years)",
+    "location": "US Only",
+    "url": "https://example.com/too-senior",
+    "published_at": "2026-12-29T09:00:00Z",
+    "description": "Staff engineer with 8+ years production Python experience. Must reside in the US. Native English required.",
+    "remote_hint": false
+  },
+  {
+    "job_id": "fix_006",
+    "source": "lever",
+    "company": "Flo Health",
+    "title": "Product Operations Analyst",
+    "location": "Remote (Ukraine / EU)",
+    "url": "https://jobs.lever.co/flo/example-old",
+    "published_at": "2026-11-15T09:00:00Z",
+    "description": "Great digital health role, but published over a month ago (should be filtered out by 7-day freshness rule).",
+    "remote_hint": true
+  }
+]

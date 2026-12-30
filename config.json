@@ -1,0 +1,165 @@
+{
+  "max_age_days": 7,
+  "min_score": 25,
+  "sources": {
+    "greenhouse_boards": [
+      "whoop",
+      "ouraring",
+      "noom",
+      "ro",
+      "hingehealth",
+      "tempus",
+      "recursion",
+      "benchling",
+      "swordhealth",
+      "omadahealth",
+      "springhealth",
+      "preply",
+      "grammarly",
+      "gitlab",
+      "scaleai"
+    ],
+    "lever_boards": [
+      "flo",
+      "ultrahuman"
+    ],
+    "ashby_boards": [
+      "levels",
+      "functionhealth",
+      "superpower",
+      "abridge",
+      "hippocraticai",
+      "linear",
+      "notion"
+    ],
+    "rss_feeds": [
+      {
+        "name": "djinni_python_ba",
+        "url": "https://djinni.co/jobs/rss/?primary_keyword=Python&exp_level=no_exp"
+      },
+      {
+        "name": "djinni_ba",
+        "url": "https://djinni.co/jobs/rss/?primary_keyword=Business+Analyst"
+      }
+    ],
+    "remotive_categories": [
+      "software-dev",
+      "data",
+      "product",
+      "business"
+    ]
+  },
+  "tracks": {
+    "healthtech_ba": {
+      "label": "HealthTech BA / Product Ops",
+      "title_keywords": [
+        "business analyst",
+        "product analyst",
+        "product operations",
+        "operations analyst",
+        "junior product manager",
+        "associate product manager",
+        "clinical operations",
+        "health operations",
+        "implementation specialist",
+        "research analyst"
+      ]
+    },
+    "clinical_ai_eval": {
+      "label": "Clinical / AI Health Eval",
+      "title_keywords": [
+        "clinical",
+        "medical",
+        "health ai",
+        "ai health",
+        "longevity",
+        "protocol",
+        "biomarker",
+        "ai evaluator",
+        "ai trainer",
+        "data annotator",
+        "medical qa",
+        "clinical specialist"
+      ]
+    },
+    "tech_intern": {
+      "label": "Python / Tech Intern",
+      "title_keywords": [
+        "intern",
+        "internship",
+        "trainee",
+        "junior python",
+        "entry-level",
+        "entry level",
+        "junior developer",
+        "junior automation",
+        "junior data",
+        "junior qa",
+        "apprentice",
+        "graduate engineer",
+        "bioinformatics intern"
+      ]
+    }
+  },
+  "domain_bonuses": {
+    "healthtech": 20,
+    "digital health": 20,
+    "longevity": 25,
+    "preventive": 20,
+    "biomarker": 22,
+    "cardiology": 25,
+    "endocrinology": 25,
+    "clinical": 15,
+    "medical": 15,
+    "biotech": 18,
+    "bioinformatics": 25,
+    "healthspan": 22,
+    "wellness": 10,
+    "ai": 8,
+    "python": 14,
+    "bash": 10,
+    "linux": 8,
+    "sql": 6,
+    "automation": 10,
+    "async": 12,
+    "asynchronous": 12,
+    "remote": 10,
+    "europe": 8,
+    "ukraine": 15,
+    "relocation": 10
+  },
+  "penalties": {
+    "cold call": -60,
+    "cold sales": -60,
+    "outbound sales": -50,
+    "sales development representative": -60,
+    "account executive": -50,
+    "call center": -60,
+    "staff engineer": -50,
+    "principal": -45,
+    "director": -45,
+    "vp of": -60,
+    "head of": -35,
+    "senior": -30,
+    "lead engineer": -40,
+    "5+ years": -35,
+    "7+ years": -50,
+    "8+ years": -55,
+    "10+ years": -60,
+    "us citizenship required": -60,
+    "security clearance": -60,
+    "on-site only": -25,
+    "md required": -35,
+    "licensed physician": -40
+  },
+  "red_flag_checks": [
+    "c1 english",
+    "native english",
+    "fluent spoken english",
+    "us only",
+    "united states only",
+    "must reside in the us",
+    "md / do",
+    "medical degree required"
+  ]
+}
