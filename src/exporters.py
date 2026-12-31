@@ -77,7 +77,7 @@ def export_markdown_digest(scored_jobs: List[ScoredJob], out_path: str | Path, e
     path = Path(out_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    lines = [f"# Job Radar Digest ({today})", ""]
+    lines = [f"# Job Researcher Digest ({today})", ""]
     if not scored_jobs:
         lines.append("No new matching vacancies found in this run.")
     else:

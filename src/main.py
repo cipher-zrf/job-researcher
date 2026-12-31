@@ -1,4 +1,4 @@
-"""CLI entry point for job_radar."""
+"""CLI entry point for job_researcher."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .storage import JobStore
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="job-radar",
+        prog="job-researcher",
         description="ToS-safe public vacancy radar & multi-track scorer for HealthTech BA & Python Intern roles.",
     )
     parser.add_argument("--config", default="config.json", help="Path to config.json")

@@ -1,1 +1,1 @@
-"""Package marker for job_radar source modules."""
+"""Package marker for job_researcher source modules."""

@@ -1,4 +1,4 @@
-"""SQLite persistence and deduplication for job_radar."""
+"""SQLite persistence and deduplication for job_researcher."""
 
 from __future__ import annotations
 

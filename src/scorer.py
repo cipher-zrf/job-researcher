@@ -1,4 +1,4 @@
-"""Multi-track freshness filtering and scoring engine for job_radar."""
+"""Multi-track freshness filtering and scoring engine for job_researcher."""
 
 from __future__ import annotations
 

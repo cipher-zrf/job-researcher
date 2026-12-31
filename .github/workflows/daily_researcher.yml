@@ -1,4 +1,4 @@
-name: Daily Job Radar
+name: Daily Job Researcher
 
 on:
   schedule:
@@ -27,7 +27,7 @@ jobs:
       - name: Upload shortlist artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: job-radar-shortlist
+          name: job-researcher-shortlist
           path: |
             output/digest.md
             output/shortlist.csv
