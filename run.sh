@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run.sh — One-command Bash runner for job-radar
+# run.sh — One-command Bash runner for job-researcher
 # Usage:
 #   ./run.sh                    # Live fetch from public APIs (Greenhouse/Lever/Ashby/Remotive/RSS)
 #   ./run.sh --demo             # Offline demo using test fixtures

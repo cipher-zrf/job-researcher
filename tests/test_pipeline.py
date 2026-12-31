@@ -1,4 +1,4 @@
-"""Unit and integration tests for job_radar."""
+"""Unit and integration tests for job_researcher."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from src.storage import JobStore
 ROOT = Path(__file__).resolve().parent.parent
 
 
-class JobRadarPipelineTests(unittest.TestCase):
+class JobResearcherPipelineTests(unittest.TestCase):
     def setUp(self) -> None:
         self.config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
         self.now = datetime(2026, 12, 30, 18, 0, tzinfo=timezone.utc)

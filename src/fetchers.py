@@ -18,7 +18,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from .models import Job
 
-USER_AGENT = "job-radar/1.0 (+https://github.com/cipher-zrf/job-radar)"
+USER_AGENT = "job-researcher/1.0 (+https://github.com/cipher-zrf/job-researcher)"
 TAG_RE = re.compile(r"<[^>]+>")
 
 

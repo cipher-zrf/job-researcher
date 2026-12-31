@@ -1,4 +1,4 @@
-"""Data models for job_radar."""
+"""Data models for job_researcher."""
 
 from __future__ import annotations
 

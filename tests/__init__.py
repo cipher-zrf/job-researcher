@@ -1,1 +1,1 @@
-"""Tests package for job_radar."""
+"""Tests package for job_researcher."""

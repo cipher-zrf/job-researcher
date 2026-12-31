@@ -1,4 +1,4 @@
-# job-radar
+# job-researcher
 
 Lightweight, ToS-safe Python + Bash CLI pipeline that monitors public career APIs and RSS feeds, filters out stale (>7 days) and mismatched listings, scores vacancies across 3 career tracks, deduplicates them in SQLite, and exports a daily shortlist for **human-in-the-loop** applications.
 
@@ -7,7 +7,7 @@ Built with **zero third-party dependencies** (Python 3.10+ standard library only
 ## Architecture
 
 ```text
-job_radar/
+job-researcher/
 ├── config.json                     # Target boards, 3 tracks, scoring weights, red flags
 ├── run.sh                          # Bash entry point (+ optional Google Sheets sync)
 ├── src/
