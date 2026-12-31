@@ -30,7 +30,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-python3 -m src.main --config config.json "${EXTRA_ARGS[@]}"
+if [[ ${#EXTRA_ARGS[@]} -gt 0 ]]; then
+  python3 -m src.main --config config.json "${EXTRA_ARGS[@]}"
+else
+  python3 -m src.main --config config.json
+fi
 
 if [[ -n "$SHEET_ID" ]]; then
   if command -v gsheets >/dev/null 2>&1; then
