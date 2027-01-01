@@ -94,7 +94,16 @@ def main(argv: List[str] | None = None) -> int:
         if webhook_url:
             try:
                 res = send_to_sheets_webhook(new_jobs, webhook_url, secret=webhook_secret)
-                print(f"Sheets webhook: ok={res.get('ok')} appended={res.get('appended', res.get('sent', 0))}")
+                ok = bool(res.get("ok"))
+                appended = res.get("appended", res.get("sent", 0)) if ok else 0
+                err_msg = res.get("error")
+                if ok:
+                    skipped = res.get("skipped_duplicates")
+                    extra = f" skipped_duplicates={skipped}" if skipped else ""
+                    print(f"Sheets webhook: ok=True appended={appended}{extra}")
+                else:
+                    detail = f" error={err_msg}" if err_msg else ""
+                    print(f"Sheets webhook: ok=False appended=0{detail}", file=sys.stderr)
             except Exception as exc:
                 print(f"Sheets webhook error (non-fatal): {exc}", file=sys.stderr)
         elif args.notify_sheets:

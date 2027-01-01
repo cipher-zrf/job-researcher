@@ -10,6 +10,14 @@ on:
         description: "Send Telegram message even if 0 new jobs are found"
         type: boolean
         default: false
+      no_dedup:
+        description: "Ignore SQLite cache and re-send all current matches (Sheets deduplicates by Link)"
+        type: boolean
+        default: false
+      sheets_only:
+        description: "Send only to Google Sheets webhook (skip Telegram)"
+        type: boolean
+        default: false
 
 jobs:
   scan:
@@ -41,11 +49,19 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          if [[ "${{ inputs.notify_empty }}" == "true" ]]; then
-            ./run.sh --notify-all --notify-empty
+          ARGS=()
+          if [[ "${{ inputs.sheets_only }}" == "true" ]]; then
+            ARGS+=(--notify-sheets)
           else
-            ./run.sh --notify-all
+            ARGS+=(--notify-all)
           fi
+          if [[ "${{ inputs.notify_empty }}" == "true" ]]; then
+            ARGS+=(--notify-empty)
+          fi
+          if [[ "${{ inputs.no_dedup }}" == "true" ]]; then
+            ARGS+=(--no-dedup)
+          fi
+          ./run.sh "${ARGS[@]}"
 
       - name: Upload shortlist artifacts
         uses: actions/upload-artifact@v4

@@ -231,6 +231,41 @@ class JobResearcherPipelineTests(unittest.TestCase):
                 self.assertEqual(rc, 0)
                 self.assertEqual(mock_open.call_count, 2)
 
+    def test_cli_sheets_webhook_error_reporting(self) -> None:
+        import io
+        from contextlib import redirect_stderr
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_patch = {
+                "SHEETS_WEBHOOK_URL": "https://script.google.com/macros/s/test/exec",
+                "SHEETS_WEBHOOK_SECRET": "wrong-secret",
+            }
+            stderr_buf = io.StringIO()
+            with patch.dict(os.environ, env_patch, clear=False), patch(
+                "src.notifiers.urllib.request.urlopen"
+            ) as mock_open, redirect_stderr(stderr_buf):
+                mock_open.return_value = _fake_http_response({"ok": False, "error": "Unauthorized"})
+                rc = cli_main(
+                    [
+                        "--config",
+                        str(ROOT / "config.json"),
+                        "--fixtures",
+                        str(ROOT / "tests/fixtures/sample_jobs.json"),
+                        "--db",
+                        str(Path(tmp) / "test.db"),
+                        "--out-dir",
+                        str(Path(tmp) / "out"),
+                        "--days",
+                        "30",
+                        "--notify-sheets",
+                    ]
+                )
+                self.assertEqual(rc, 0)
+                err_out = stderr_buf.getvalue()
+                self.assertIn("ok=False", err_out)
+                self.assertIn("appended=0", err_out)
+                self.assertIn("Unauthorized", err_out)
+
 
 if __name__ == "__main__":
     unittest.main()
