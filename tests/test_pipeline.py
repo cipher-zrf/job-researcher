@@ -147,6 +147,78 @@ class JobResearcherPipelineTests(unittest.TestCase):
         )
         self.assertEqual(len(rss), 1)
         self.assertEqual(rss[0].company, "MedTechCo")
+        self.assertEqual(rss[0].location, "Remote / Ukraine")
+        self.assertTrue(rss[0].remote_hint)
+
+        rss_onsite = parse_rss_xml(
+            "djinni",
+            """<rss><channel><item>
+            <title>Trainee / Junior Python Developer (on-site)</title>
+            <link>https://djinni.co/jobs/2</link>
+            <description>Office role in Kyiv</description>
+            <pubDate>Mon, 29 Dec 2026 10:00:00 GMT</pubDate>
+            </item></channel></rss>""",
+        )
+        self.assertEqual(len(rss_onsite), 1)
+        self.assertEqual(rss_onsite[0].location, "Ukraine (On-site)")
+        self.assertFalse(rss_onsite[0].remote_hint)
+
+    def test_word_boundaries_benefits_noise_and_title_exclusions(self) -> None:
+        noisy_jobs = [
+            # 'Ukraine' must NOT trigger 'ai', and 'medical insurance' must NOT trigger 'medical'
+            Job(
+                job_id="noise_1",
+                source="djinni_ba",
+                company="GenericFinTech",
+                title="Middle Business Analyst",
+                location="Remote / Ukraine",
+                url="https://example.com/middle-ba",
+                published_at=self.now,
+                description="Collaborate with senior developers. Benefits include medical insurance and paid medical leave.",
+                remote_hint=True,
+            ),
+            # Title exclusions must filter out Director, Lead, BAS, and (on-site)
+            Job(
+                job_id="excl_director",
+                source="ashby",
+                company="Superpower",
+                title="Medical Director",
+                location="San Francisco, CA",
+                url="https://example.com/director",
+                published_at=self.now,
+                description="Preventive longevity clinical leadership with AI.",
+                remote_hint=False,
+            ),
+            Job(
+                job_id="excl_bas",
+                source="djinni_ba",
+                company="ERPShop",
+                title="Business Analyst BAS",
+                location="Remote / Ukraine",
+                url="https://example.com/bas",
+                published_at=self.now,
+                description="1C / BAS accounting migration.",
+                remote_hint=True,
+            ),
+            Job(
+                job_id="excl_internal",
+                source="ashby",
+                company="Linear",
+                title="Internal Communications Specialist",
+                location="Remote",
+                url="https://example.com/internal",
+                published_at=self.now,
+                description="Not an internship!",
+                remote_hint=True,
+            ),
+        ]
+        scored = score_jobs(noisy_jobs, self.config, now=self.now)
+        self.assertEqual([s.job.job_id for s in scored], ["noise_1"])
+        joined_reasons = " ".join(scored[0].reasons)
+        self.assertNotIn("ai(+", joined_reasons)
+        self.assertNotIn("medical(+", joined_reasons)
+        # 'senior developers' in body must not falsely penalize a Middle BA
+        self.assertEqual(scored[0].red_flags, [])
 
     def test_telegram_formatting_escaping_and_cap(self) -> None:
         special_job = ScoredJob(
