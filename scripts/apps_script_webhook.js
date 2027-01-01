@@ -2,14 +2,19 @@
  * Google Apps Script Webhook for `job-researcher Tracker`
  *
  * Setup (2 minutes):
- * 1. Open your Google Sheet (`job-researcher Tracker`) -> Extensions -> Apps Script.
+ * 1. Open your Google Sheet (`job-researcher Tracker`) -> Extensions -> Apps Script
+ *    (or create a standalone project at https://script.google.com if multi-account login blocks Extensions).
  * 2. Paste this entire file into Code.gs and Save.
  * 3. In Project Settings (gear icon) -> Script Properties, add:
  *      Property: WEBHOOK_SECRET
  *      Value:    <any random passphrase you invent, same value as GitHub Secret SHEETS_WEBHOOK_SECRET>
+ *    If using a standalone Apps Script project (not opened from inside the Sheet), also add:
+ *      Property: SPREADSHEET_ID
+ *      Value:    <the ID from https://docs.google.com/spreadsheets/d/<SPREADSHEET_ID>/edit>
  * 4. Click Deploy -> New deployment -> Type: Web app:
  *      Execute as: Me
  *      Who has access: Anyone
+ *    (When updating existing code later: Deploy -> Manage deployments -> Edit -> New version -> Deploy.)
  * 5. Copy the Web app URL and save it as GitHub Secret `SHEETS_WEBHOOK_URL`.
  */
 
@@ -18,10 +23,12 @@ const LINK_COL_INDEX = 9; // 0-based index of column J ("Link")
 
 function doPost(e) {
   try {
-    const payload = JSON.parse(e.postData.contents || "{}");
-    const expectedSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET") || "";
+    const payload = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    const props = PropertiesService.getScriptProperties();
+    const expectedSecret = (props.getProperty("WEBHOOK_SECRET") || "").trim();
+    const providedSecret = String(payload.secret || "").trim();
 
-    if (expectedSecret && payload.secret !== expectedSecret) {
+    if (expectedSecret && providedSecret !== expectedSecret) {
       return _jsonResponse({ ok: false, error: "Unauthorized" });
     }
 
@@ -30,7 +37,16 @@ function doPost(e) {
       return _jsonResponse({ ok: true, appended: 0, skipped_duplicates: 0 });
     }
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const spreadsheetId = (props.getProperty("SPREADSHEET_ID") || "").trim();
+    const ss = spreadsheetId
+      ? SpreadsheetApp.openById(spreadsheetId)
+      : SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) {
+      return _jsonResponse({
+        ok: false,
+        error: "No active spreadsheet. Set Script Property SPREADSHEET_ID for standalone Apps Script.",
+      });
+    }
     const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
 
     // Collect existing URLs from column J for sheet-side deduplication
