@@ -2,10 +2,61 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Any, Dict, Iterable, List, Optional
 
 from .models import Job, ScoredJob
+
+BENEFITS_NOISE_RE = re.compile(
+    r"\b(?:medical|health|dental|vision|life)\s+"
+    r"(?:insurance|coverage|benefits|plan|plans|leave|reimbursement|allowance)\b"
+    r"|\bmedical\s*[/,&]\s*dental\b"
+    r"|\bpaid\s+medical\s+leave\b",
+    re.IGNORECASE,
+)
+
+US_LOCATION_RE = re.compile(
+    r"(?<![a-z0-9])("
+    r"united states|usa|san francisco|new york|nyc|boston|seattle|austin|chicago|"
+    r"los angeles|denver|atlanta|miami|washington,\s*dc|cambridge,\s*ma|"
+    r"california|massachusetts|texas|florida|illinois|virginia|new jersey|utah|"
+    r"[a-z]+,\s*(?:ca|ny|ma|tx|wa|il|co|ga|fl|va|nc|nj|pa|oh|mi|az|ut|or|mn|dc)"
+    r")(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
+OTHER_NON_EU_LOCATION_RE = re.compile(
+    r"(?<![a-z0-9])(bangladesh|dhaka|india|bengaluru|bangalore|hyderabad|mumbai|"
+    r"philippines|manila|pakistan|nigeria|egypt|brazil|mexico|colombia|argentina)(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
+EU_OR_GLOBAL_RE = re.compile(
+    r"(?<![a-z0-9])(europe|eu|emea|global|worldwide|international|ukraine|poland|germany|"
+    r"uk|united kingdom|london|berlin|amsterdam|paris|warsaw|helsinki|lisbon|barcelona|"
+    r"madrid|dublin|zurich|relocation)(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
+
+@lru_cache(maxsize=512)
+def _compile_term_pattern(term: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![a-z0-9]){re.escape(term.lower())}(?![a-z0-9])")
+
+
+def contains_term(text: str, term: str) -> bool:
+    """Match a keyword/phrase using non-alphanumeric boundaries (avoids 'ai' in 'Ukraine')."""
+    cleaned = term.strip()
+    if not cleaned:
+        return False
+    return bool(_compile_term_pattern(cleaned).search(text))
+
+
+def strip_benefits_noise(text: str) -> str:
+    """Remove HR benefits phrases like 'medical insurance' so they don't trigger domain bonuses."""
+    return BENEFITS_NOISE_RE.sub(" ", text)
 
 
 def is_fresh(job: Job, max_age_days: int, now: Optional[datetime] = None) -> bool:
@@ -31,7 +82,15 @@ def classify_and_score(
         return None
 
     title_l = job.title.lower()
+    loc_l = job.location.lower()
+    desc_l = job.description.lower()
     body_l = f"{job.company} {job.title} {job.location} {job.description}".lower()
+    domain_text_l = f"{job.company} {job.title} {job.location} {strip_benefits_noise(desc_l)}".lower()
+
+    # 0. Hard title-level exclusions (e.g. Director, Senior, Lead, Physician, BAS, On-site)
+    for excl in config.get("title_exclude_keywords", []):
+        if contains_term(title_l, excl):
+            return None
 
     # 1. Identify best matching track from title keywords
     best_track_label: Optional[str] = None
@@ -39,7 +98,7 @@ def classify_and_score(
     matched_title_terms: List[str] = []
 
     for _track_key, track_cfg in config.get("tracks", {}).items():
-        hits = [kw for kw in track_cfg.get("title_keywords", []) if kw.lower() in title_l]
+        hits = [kw for kw in track_cfg.get("title_keywords", []) if contains_term(title_l, kw)]
         if len(hits) > best_track_hits:
             best_track_hits = len(hits)
             best_track_label = track_cfg.get("label", _track_key)
@@ -55,10 +114,10 @@ def classify_and_score(
     if job.published_at is None:
         red_flags.append("No publication date in feed (verify freshness manually)")
 
-    # 2. Domain & skill bonuses
+    # 2. Domain & skill bonuses (using benefits-stripped description + word boundaries)
     domain_hits: List[str] = []
     for kw, pts in config.get("domain_bonuses", {}).items():
-        if kw.lower() in body_l:
+        if contains_term(domain_text_l, kw):
             score += int(pts)
             domain_hits.append(f"{kw}(+{pts})")
     if domain_hits:
@@ -68,18 +127,34 @@ def classify_and_score(
         score += 8
         reasons.append("Remote flag(+8)")
 
-    # 3. Penalties (cold sales, senior 5+ yrs, on-site only, etc.)
+    # 3. Penalties (cold sales, 5+ years, US-only, on-site, licensed physician, etc.)
     penalty_hits: List[str] = []
     for kw, pts in config.get("penalties", {}).items():
-        if kw.lower() in body_l:
+        if contains_term(body_l, kw):
             score += int(pts)
             penalty_hits.append(f"{kw}({pts})")
+
+    # Penalize US-only or other non-EU on-site roles (unless relocation/EU/Global is mentioned)
+    if US_LOCATION_RE.search(loc_l) and not EU_OR_GLOBAL_RE.search(loc_l):
+        if not job.remote_hint and not contains_term(desc_l, "relocation"):
+            score -= 30
+            penalty_hits.append("us-onsite(-30)")
+            red_flags.append(f"Check location (US non-remote): {job.location}")
+        elif not EU_OR_GLOBAL_RE.search(desc_l):
+            score -= 15
+            penalty_hits.append("us-remote(-15)")
+            red_flags.append(f"Check work auth (US location): {job.location}")
+    elif OTHER_NON_EU_LOCATION_RE.search(loc_l) and not EU_OR_GLOBAL_RE.search(loc_l) and not job.remote_hint:
+        score -= 40
+        penalty_hits.append("non-eu-onsite(-40)")
+        red_flags.append(f"Check location (non-EU): {job.location}")
+
     if penalty_hits:
         red_flags.append("Penalties: " + ", ".join(penalty_hits[:4]))
 
     # 4. Informational red flags (e.g. C1 spoken English, US-only)
     for flag in config.get("red_flag_checks", []):
-        if flag.lower() in body_l:
+        if contains_term(body_l, flag):
             red_flags.append(f"Check requirement: '{flag}'")
 
     score = max(0, min(100, score))

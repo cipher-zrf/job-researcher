@@ -1,45 +1,63 @@
 {
   "max_age_days": 7,
-  "min_score": 25,
+  "min_score": 35,
   "sources": {
     "greenhouse_boards": [
-      "whoop",
-      "ouraring",
-      "noom",
-      "ro",
-      "hingehealth",
-      "tempus",
-      "recursion",
-      "benchling",
+      "oura",
+      "flohealth",
       "swordhealth",
       "omadahealth",
-      "springhealth",
-      "preply",
-      "grammarly",
+      "recursionpharmaceuticals",
+      "isomorphiclabs",
+      "flatironhealth",
+      "komodohealth",
+      "mavenclinic",
+      "elationhealth",
+      "healthie",
       "gitlab",
       "scaleai"
     ],
     "lever_boards": [
-      "flo",
-      "ultrahuman"
+      "ro",
+      "enveda"
     ],
     "ashby_boards": [
-      "levels",
-      "functionhealth",
+      "whoop",
+      "function-health",
       "superpower",
+      "eightsleep",
+      "hinge-health",
+      "benchling",
       "abridge",
-      "hippocraticai",
+      "virtahealth",
+      "commure",
+      "nabla",
+      "alan",
+      "doctolib",
+      "oviva",
+      "owkin",
+      "strava",
+      "preply",
       "linear",
-      "notion"
+      "notion",
+      "posthog"
     ],
     "rss_feeds": [
       {
-        "name": "djinni_python_ba",
+        "name": "djinni_python_intern",
         "url": "https://djinni.co/jobs/rss/?primary_keyword=Python&exp_level=no_exp"
+      },
+      {
+        "name": "djinni_python_1y",
+        "url": "https://djinni.co/jobs/rss/?primary_keyword=Python&exp_level=1y"
       },
       {
         "name": "djinni_ba",
         "url": "https://djinni.co/jobs/rss/?primary_keyword=Business+Analyst"
+      },
+      {
+        "name": "djinni_data_analyst",
+        "url": "https://djinni.co/jobs/rss/?primary_keyword=Data+Analyst&exp_level=1y"
       }
     ],
     "remotive_categories": [
@@ -49,6 +67,53 @@
       "business"
     ]
   },
+  "title_exclude_keywords": [
+    "senior",
+    "sr",
+    "sr.",
+    "staff",
+    "principal",
+    "director",
+    "vp",
+    "vice president",
+    "head of",
+    "chief",
+    "lead",
+    "architect",
+    "distinguished",
+    "physician",
+    "doctor",
+    "md",
+    "nurse",
+    "therapist",
+    "psychiatrist",
+    "psychologist",
+    "pharmacist",
+    "dietitian",
+    "clinician",
+    "surgeon",
+    "dentist",
+    "sales",
+    "sdr",
+    "bdr",
+    "account executive",
+    "account manager",
+    "recruiter",
+    "counsel",
+    "attorney",
+    "bas",
+    "1c",
+    "sap",
+    "odoo",
+    "erp",
+    "salesforce",
+    "bangladesh",
+    "india",
+    "philippines",
+    "on-site",
+    "onsite",
+    "in-office"
+  ],
   "tracks": {
     "healthtech_ba": {
       "label": "HealthTech BA / Product Ops",
@@ -61,25 +126,32 @@
         "associate product manager",
         "clinical operations",
         "health operations",
+        "healthcare analyst",
+        "health data analyst",
         "implementation specialist",
-        "research analyst"
+        "research analyst",
+        "data analyst"
       ]
     },
     "clinical_ai_eval": {
       "label": "Clinical / AI Health Eval",
       "title_keywords": [
-        "clinical",
-        "medical",
+        "clinical protocol",
+        "clinical specialist",
+        "clinical quality",
+        "clinical data",
+        "clinical research",
+        "clinical ai",
         "health ai",
         "ai health",
         "longevity",
-        "protocol",
         "biomarker",
         "ai evaluator",
         "ai trainer",
         "data annotator",
         "medical qa",
-        "clinical specialist"
+        "medical writer",
+        "medical reviewer"
       ]
     },
     "tech_intern": {
@@ -89,6 +161,7 @@
         "internship",
         "trainee",
         "junior python",
+        "python intern",
         "entry-level",
         "entry level",
         "junior developer",
@@ -102,8 +175,8 @@
     }
   },
   "domain_bonuses": {
-    "healthtech": 20,
-    "digital health": 20,
+    "healthtech": 22,
+    "digital health": 22,
     "longevity": 25,
     "preventive": 20,
     "biomarker": 22,
@@ -111,11 +184,14 @@
     "endocrinology": 25,
     "clinical": 15,
     "medical": 15,
+    "healthcare": 15,
     "biotech": 18,
     "bioinformatics": 25,
     "healthspan": 22,
     "wellness": 10,
+    "wearable": 15,
     "ai": 8,
+    "llm": 8,
     "python": 14,
     "bash": 10,
     "linux": 8,
@@ -125,7 +201,8 @@
     "asynchronous": 12,
     "remote": 10,
     "europe": 8,
-    "ukraine": 15,
+    "emea": 8,
+    "ukraine": 12,
     "relocation": 10
   },
   "penalties": {
@@ -135,22 +212,24 @@
     "sales development representative": -60,
     "account executive": -50,
     "call center": -60,
-    "staff engineer": -50,
-    "principal": -45,
-    "director": -45,
-    "vp of": -60,
-    "head of": -35,
-    "senior": -30,
-    "lead engineer": -40,
     "5+ years": -35,
+    "6+ years": -45,
     "7+ years": -50,
     "8+ years": -55,
     "10+ years": -60,
     "us citizenship required": -60,
     "security clearance": -60,
-    "on-site only": -25,
-    "md required": -35,
-    "licensed physician": -40
+    "must reside in the us": -45,
+    "united states only": -45,
+    "us only": -40,
+    "on-site only": -35,
+    "in-office 5 days": -35,
+    "5 days in office": -35,
+    "md required": -45,
+    "licensed physician": -50,
+    "active medical license": -50,
+    "board certified": -50,
+    "board-certified": -50
   },
   "red_flag_checks": [
     "c1 english",
@@ -160,6 +239,8 @@
     "united states only",
     "must reside in the us",
     "md / do",
-    "medical degree required"
+    "medical degree required",
+    "french required",
+    "german required"
   ]
 }

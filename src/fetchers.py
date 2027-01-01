@@ -167,6 +167,8 @@ def parse_remotive_payload(payload: Dict[str, Any]) -> List[Job]:
 def parse_rss_xml(feed_name: str, xml_text: str) -> List[Job]:
     jobs: List[Job] = []
     root = ET.fromstring(xml_text)
+    onsite_re = re.compile(r"(?<![a-z0-9])(on-site|onsite|office\s+only|in-office)(?![a-z0-9])", re.I)
+    remote_re = re.compile(r"(?<![a-z0-9])(remote|work\s+from\s+home|anywhere)(?![a-z0-9])|віддален|удаленн", re.I)
     for item in root.findall(".//item"):
         title = (item.findtext("title") or "").strip()
         link = (item.findtext("link") or "").strip()
@@ -177,17 +179,26 @@ def parse_rss_xml(feed_name: str, xml_text: str) -> List[Job]:
         if " at " in title:
             parts = title.rsplit(" at ", 1)
             company = parts[1].strip()
+        onsite_in_title = bool(onsite_re.search(title))
+        has_remote = bool(remote_re.search(f"{title} {desc}"))
+        remote_hint = has_remote and not onsite_in_title
+        if onsite_in_title:
+            location = "Ukraine (On-site)"
+        elif remote_hint:
+            location = "Remote / Ukraine"
+        else:
+            location = "Ukraine"
         jobs.append(
             Job(
                 job_id=make_job_id(feed_name, company, guid),
                 source=feed_name,
                 company=company,
                 title=title,
-                location="Remote / Ukraine",
+                location=location,
                 url=link,
                 published_at=pub,
                 description=desc,
-                remote_hint="remote" in f"{title} {desc}".lower(),
+                remote_hint=remote_hint,
             )
         )
     return jobs
