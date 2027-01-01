@@ -4,7 +4,12 @@ on:
   schedule:
     # Runs every day at 07:00 UTC (09:00 Kyiv time)
     - cron: "0 7 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      notify_empty:
+        description: "Send Telegram message even if 0 new jobs are found"
+        type: boolean
+        default: false
 
 jobs:
   scan:
@@ -18,11 +23,29 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Restore SQLite deduplication cache
+        uses: actions/cache@v4
+        with:
+          path: data/jobs.db
+          key: job-researcher-db-${{ github.run_id }}
+          restore-keys: |
+            job-researcher-db-
+
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
 
-      - name: Run live job radar
-        run: ./run.sh
+      - name: Run live job researcher (with Combo delivery if secrets are set)
+        env:
+          SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
+          SHEETS_WEBHOOK_SECRET: ${{ secrets.SHEETS_WEBHOOK_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [[ "${{ inputs.notify_empty }}" == "true" ]]; then
+            ./run.sh --notify-all --notify-empty
+          else
+            ./run.sh --notify-all
+          fi
 
       - name: Upload shortlist artifacts
         uses: actions/upload-artifact@v4

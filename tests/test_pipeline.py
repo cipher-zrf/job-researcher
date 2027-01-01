@@ -1,12 +1,14 @@
-"""Unit and integration tests for job_researcher."""
+"""Unit and integration tests for job-researcher."""
 
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from src.exporters import export_csv, export_json_rows, export_markdown_digest
 from src.fetchers import (
@@ -16,10 +18,26 @@ from src.fetchers import (
     parse_lever_payload,
     parse_rss_xml,
 )
+from src.main import main as cli_main
+from src.models import Job, ScoredJob
+from src.notifiers import (
+    TELEGRAM_MAX_LEN,
+    format_telegram_message,
+    send_telegram_digest,
+    send_to_sheets_webhook,
+)
 from src.scorer import score_jobs
 from src.storage import JobStore
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def _fake_http_response(payload: dict) -> MagicMock:
+    resp = MagicMock()
+    resp.read.return_value = json.dumps(payload).encode("utf-8")
+    resp.__enter__.return_value = resp
+    resp.__exit__.return_value = False
+    return resp
 
 
 class JobResearcherPipelineTests(unittest.TestCase):
@@ -129,6 +147,89 @@ class JobResearcherPipelineTests(unittest.TestCase):
         )
         self.assertEqual(len(rss), 1)
         self.assertEqual(rss[0].company, "MedTechCo")
+
+    def test_telegram_formatting_escaping_and_cap(self) -> None:
+        special_job = ScoredJob(
+            job=Job(
+                job_id="esc_1",
+                source="ashby",
+                company="A & B <MedTech>",
+                title="BA & Python <Intern>",
+                location="Remote",
+                url="https://example.com/job?a=1&b=2",
+                published_at=self.now,
+            ),
+            track="Python / Tech Intern",
+            score=88,
+            reasons=["Title match"],
+            red_flags=["Check <C1>"],
+        )
+        msg = format_telegram_message([special_job])
+        self.assertIn("A &amp; B &lt;MedTech&gt;", msg)
+        self.assertIn("BA &amp; Python &lt;Intern&gt;", msg)
+        self.assertIn("a=1&amp;b=2", msg)
+        self.assertLessEqual(len(msg), TELEGRAM_MAX_LEN)
+
+        # Ensure empty list skips sending unless notify_empty=True
+        with patch("src.notifiers.urllib.request.urlopen") as mock_open:
+            res = send_telegram_digest([], bot_token="tok", chat_id="123")
+            self.assertTrue(res.get("skipped"))
+            mock_open.assert_not_called()
+
+    def test_sheets_webhook_and_telegram_http(self) -> None:
+        jobs = load_fixture_jobs(str(ROOT / "tests/fixtures/sample_jobs.json"))
+        scored = score_jobs(jobs, self.config, now=self.now)
+
+        with patch("src.notifiers.urllib.request.urlopen") as mock_open:
+            mock_open.return_value = _fake_http_response({"ok": True, "appended": 3})
+            res = send_to_sheets_webhook(scored, "https://script.google.com/macros/s/fake/exec", secret="s3cr3t")
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["appended"], 3)
+            sent_req = mock_open.call_args[0][0]
+            sent_body = json.loads(sent_req.data.decode("utf-8"))
+            self.assertEqual(sent_body["secret"], "s3cr3t")
+            self.assertEqual(len(sent_body["rows"]), 3)
+            self.assertEqual(len(sent_body["rows"][0]), 13)
+
+        with patch("src.notifiers.urllib.request.urlopen") as mock_open:
+            mock_open.return_value = _fake_http_response({"ok": True, "result": {"message_id": 42}})
+            res = send_telegram_digest(scored, bot_token="FAKE_TOKEN", chat_id="999")
+            self.assertTrue(res["ok"])
+            sent_req = mock_open.call_args[0][0]
+            self.assertIn("/botFAKE_TOKEN/sendMessage", sent_req.full_url)
+            sent_body = json.loads(sent_req.data.decode("utf-8"))
+            self.assertEqual(sent_body["chat_id"], "999")
+            self.assertEqual(sent_body["parse_mode"], "HTML")
+
+    def test_cli_notify_all_integration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_patch = {
+                "SHEETS_WEBHOOK_URL": "https://script.google.com/macros/s/test/exec",
+                "SHEETS_WEBHOOK_SECRET": "my-secret",
+                "TELEGRAM_BOT_TOKEN": "123:ABC",
+                "TELEGRAM_CHAT_ID": "456",
+            }
+            with patch.dict(os.environ, env_patch, clear=False), patch(
+                "src.notifiers.urllib.request.urlopen"
+            ) as mock_open:
+                mock_open.return_value = _fake_http_response({"ok": True, "appended": 3})
+                rc = cli_main(
+                    [
+                        "--config",
+                        str(ROOT / "config.json"),
+                        "--fixtures",
+                        str(ROOT / "tests/fixtures/sample_jobs.json"),
+                        "--db",
+                        str(Path(tmp) / "test.db"),
+                        "--out-dir",
+                        str(Path(tmp) / "out"),
+                        "--days",
+                        "30",
+                        "--notify-all",
+                    ]
+                )
+                self.assertEqual(rc, 0)
+                self.assertEqual(mock_open.call_count, 2)
 
 
 if __name__ == "__main__":

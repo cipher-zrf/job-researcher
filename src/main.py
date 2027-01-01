@@ -1,15 +1,17 @@
-"""CLI entry point for job_researcher."""
+"""CLI entry point for job-researcher."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List
 
 from .exporters import export_csv, export_json_rows, export_markdown_digest
 from .fetchers import fetch_all_live, load_fixture_jobs
+from .notifiers import send_telegram_digest, send_to_sheets_webhook
 from .scorer import score_jobs
 from .storage import JobStore
 
@@ -17,7 +19,7 @@ from .storage import JobStore
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="job-researcher",
-        description="ToS-safe public vacancy radar & multi-track scorer for HealthTech BA & Python Intern roles.",
+        description="ToS-safe public vacancy researcher & multi-track scorer for HealthTech BA & Python Intern roles.",
     )
     parser.add_argument("--config", default="config.json", help="Path to config.json")
     parser.add_argument("--db", default="data/jobs.db", help="Path to SQLite deduplication DB")
@@ -26,6 +28,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-score", type=int, default=None, help="Override minimum match score (0-100)")
     parser.add_argument("--fixtures", default=None, help="Optional local fixture JSON (runs offline without network)")
     parser.add_argument("--no-dedup", action="store_true", help="Do not skip previously seen jobs")
+    parser.add_argument(
+        "--notify-sheets",
+        action="store_true",
+        help="POST new rows to Google Sheets via SHEETS_WEBHOOK_URL env var",
+    )
+    parser.add_argument(
+        "--notify-telegram",
+        action="store_true",
+        help="Send digest to Telegram via TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID env vars",
+    )
+    parser.add_argument(
+        "--notify-all",
+        action="store_true",
+        help="Trigger whichever of Sheets webhook / Telegram env vars are configured",
+    )
+    parser.add_argument("--telegram-max", type=int, default=10, help="Max jobs included in Telegram digest")
+    parser.add_argument(
+        "--notify-empty",
+        action="store_true",
+        help="Send Telegram notification even when 0 new jobs are found",
+    )
     return parser
 
 
@@ -60,6 +83,45 @@ def main(argv: List[str] | None = None) -> int:
         f"Fetched: {len(raw_jobs)} | Matched: {len(scored)} | New: {len(new_jobs)} | Errors: {len(errors)}"
     )
     print(f"Outputs: {csv_path}, {json_path}, {md_path}")
+
+    # Optional Combo Delivery (Google Sheets Webhook + Telegram)
+    want_sheets = args.notify_sheets or args.notify_all
+    want_telegram = args.notify_telegram or args.notify_all
+
+    if want_sheets:
+        webhook_url = os.environ.get("SHEETS_WEBHOOK_URL", "").strip()
+        webhook_secret = os.environ.get("SHEETS_WEBHOOK_SECRET", "").strip()
+        if webhook_url:
+            try:
+                res = send_to_sheets_webhook(new_jobs, webhook_url, secret=webhook_secret)
+                print(f"Sheets webhook: ok={res.get('ok')} appended={res.get('appended', res.get('sent', 0))}")
+            except Exception as exc:
+                print(f"Sheets webhook error (non-fatal): {exc}", file=sys.stderr)
+        elif args.notify_sheets:
+            print("Sheets webhook skipped: SHEETS_WEBHOOK_URL env var is not set.", file=sys.stderr)
+
+    if want_telegram:
+        bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+        if bot_token and chat_id:
+            try:
+                res = send_telegram_digest(
+                    new_jobs,
+                    bot_token=bot_token,
+                    chat_id=chat_id,
+                    max_items=args.telegram_max,
+                    notify_empty=args.notify_empty,
+                )
+                status = "skipped (0 new)" if res.get("skipped") else f"ok={res.get('ok')}"
+                print(f"Telegram digest: {status}")
+            except Exception as exc:
+                print(f"Telegram digest error (non-fatal): {exc}", file=sys.stderr)
+        elif args.notify_telegram:
+            print(
+                "Telegram digest skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set.",
+                file=sys.stderr,
+            )
+
     return 0
 
 
