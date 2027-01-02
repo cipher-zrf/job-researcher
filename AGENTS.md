@@ -33,7 +33,7 @@ Configured in [`config.json`](config.json):
 
 1. **HealthTech BA / Product Ops** — Business Analyst, Product Analyst, Product/Clinical Operations, Implementation roles in HealthTech, Digital Health, Longevity, MedTech, and Product IT (uses CV #1).
 2. **Clinical / AI Health Eval** — Written-first / async clinical protocol QA, biomarker/guideline curation, and AI Health evaluation (uses CV #1 with light headline/summary tailoring).
-3. **Python / Tech Intern** — Trainee, Internship, and Entry-Level Python / Automation / QA / Bioinformatics roles in Medical IT and Product IT (uses CV #2).
+3. **Python / Tech Intern** — Trainee, Internship, Entry-Level Python, and AI Automation / Agents / Bioinformatics roles in Medical IT and Product IT (uses CV #2; software QA roles excluded).
 
 **Hard filtering principles:**
 - Prioritize **fresh vacancies** (`max_age_days: 7`).
