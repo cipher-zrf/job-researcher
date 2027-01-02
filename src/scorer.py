@@ -40,6 +40,37 @@ EU_OR_GLOBAL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Synonym groups so matching multiple phrasings of the same constraint only applies
+# the single strongest (most negative) penalty once (e.g. 'on-site' + 'in-office').
+PENALTY_GROUPS: Dict[str, str] = {
+    "on-site": "onsite",
+    "onsite": "onsite",
+    "in-office": "onsite",
+    "on-site only": "onsite",
+    "in-office 5 days": "onsite",
+    "5 days in office": "onsite",
+    "cold call": "sales",
+    "cold sales": "sales",
+    "outbound sales": "sales",
+    "sales development representative": "sales",
+    "account executive": "sales",
+    "call center": "sales",
+    "5+ years": "exp_years",
+    "6+ years": "exp_years",
+    "7+ years": "exp_years",
+    "8+ years": "exp_years",
+    "10+ years": "exp_years",
+    "us only": "us_auth",
+    "united states only": "us_auth",
+    "must reside in the us": "us_auth",
+    "us citizenship required": "us_auth",
+    "md required": "physician",
+    "licensed physician": "physician",
+    "active medical license": "physician",
+    "board certified": "physician",
+    "board-certified": "physician",
+}
+
 
 @lru_cache(maxsize=512)
 def _compile_term_pattern(term: str) -> re.Pattern[str]:
@@ -127,12 +158,20 @@ def classify_and_score(
         score += 8
         reasons.append("Remote flag(+8)")
 
-    # 3. Penalties (cold sales, 5+ years, US-only, on-site, licensed physician, etc.)
-    penalty_hits: List[str] = []
+    # 3. Penalties (deduplicated per synonym group so e.g. 'on-site' + 'in-office' only penalizes once)
+    grouped_penalties: Dict[str, tuple[str, int]] = {}
     for kw, pts in config.get("penalties", {}).items():
         if contains_term(body_l, kw):
-            score += int(pts)
-            penalty_hits.append(f"{kw}({pts})")
+            pts_int = int(pts)
+            group = PENALTY_GROUPS.get(kw.lower(), kw.lower())
+            prev = grouped_penalties.get(group)
+            if prev is None or pts_int < prev[1]:
+                grouped_penalties[group] = (kw, pts_int)
+
+    penalty_hits: List[str] = []
+    for kw, pts_int in grouped_penalties.values():
+        score += pts_int
+        penalty_hits.append(f"{kw}({pts_int})")
 
     # Penalize US-only or other non-EU on-site roles (unless relocation/EU/Global is mentioned)
     if US_LOCATION_RE.search(loc_l) and not EU_OR_GLOBAL_RE.search(loc_l):

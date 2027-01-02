@@ -212,7 +212,7 @@ class JobResearcherPipelineTests(unittest.TestCase):
                 description="Not an internship!",
                 remote_hint=True,
             ),
-            # On-site Trainee Python role must NOT be hard-excluded; should get soft penalty & red flag
+            # On-site Trainee Python role with BOTH 'on-site' and 'in-office' must only penalize once (-15)
             Job(
                 job_id="onsite_trainee",
                 source="djinni_python_intern",
@@ -221,20 +221,47 @@ class JobResearcherPipelineTests(unittest.TestCase):
                 location="Ukraine (On-site)",
                 url="https://djinni.co/jobs/794025-trainee-junior-python-developer-on-site/",
                 published_at=self.now,
-                description="Python and SQL office internship in Ukraine.",
+                description="Python and SQL in-office internship in Ukraine.",
                 remote_hint=False,
+            ),
+            # AI Automation Python role must match Python / Tech Intern
+            Job(
+                job_id="ai_auto_py",
+                source="djinni_python_1y",
+                company="djinni_python_1y",
+                title="Junior AI Automation Engineer (Python, Claude Code)",
+                location="Remote / Ukraine",
+                url="https://djinni.co/jobs/example-ai-auto/",
+                published_at=self.now,
+                description="Build Python AI agents and automation workflows.",
+                remote_hint=True,
+            ),
+            # Software QA Automation must be excluded
+            Job(
+                job_id="excl_qa",
+                source="djinni_python_1y",
+                company="djinni_python_1y",
+                title="Junior QA Automation Engineer (Python)",
+                location="Remote / Ukraine",
+                url="https://djinni.co/jobs/example-qa/",
+                published_at=self.now,
+                description="Selenium and pytest QA testing.",
+                remote_hint=True,
             ),
         ]
         scored = score_jobs(noisy_jobs, self.config, now=self.now)
         by_id = {s.job.job_id: s for s in scored}
-        self.assertEqual(set(by_id.keys()), {"noise_1", "onsite_trainee"})
+        self.assertEqual(set(by_id.keys()), {"noise_1", "onsite_trainee", "ai_auto_py"})
         joined_reasons = " ".join(by_id["noise_1"].reasons)
         self.assertNotIn("ai(+", joined_reasons)
         self.assertNotIn("medical(+", joined_reasons)
         # 'senior developers' in body must not falsely penalize a Middle BA
         self.assertEqual(by_id["noise_1"].red_flags, [])
-        # On-site trainee stays visible with soft penalty in red_flags
-        self.assertTrue(any("on-site(-15)" in f for f in by_id["onsite_trainee"].red_flags))
+        # On-site trainee stays visible with ONLY ONE onsite penalty (-15, not -30)
+        onsite_flags = " ".join(by_id["onsite_trainee"].red_flags)
+        self.assertIn("on-site(-15)", onsite_flags)
+        self.assertNotIn("in-office(-15)", onsite_flags)
+        self.assertEqual(by_id["ai_auto_py"].track, "Python / Tech Intern")
 
     def test_telegram_formatting_escaping_and_cap(self) -> None:
         special_job = ScoredJob(
