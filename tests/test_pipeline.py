@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 
 from src.exporters import export_csv, export_json_rows, export_markdown_digest
 from src.fetchers import (
+    healthy_ats_boards,
     load_fixture_jobs,
     parse_ashby_payload,
     parse_greenhouse_payload,
@@ -262,6 +263,44 @@ class JobResearcherPipelineTests(unittest.TestCase):
             self.assertEqual(sent_body["secret"], "s3cr3t")
             self.assertEqual(len(sent_body["rows"]), 3)
             self.assertEqual(len(sent_body["rows"][0]), 13)
+
+        with patch("src.notifiers.urllib.request.urlopen") as mock_open:
+            mock_open.return_value = _fake_http_response(
+                {"ok": True, "appended": 0, "marked_closed": 2, "marked_expired": 1}
+            )
+            res = send_to_sheets_webhook(
+                [],
+                "https://script.google.com/macros/s/fake/exec",
+                secret="s3cr3t",
+                active_urls=["https://jobs.ashbyhq.com/whoop/1"],
+                healthy_ats_boards=["whoop", "oura"],
+                expire_new_after_days=21,
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["marked_closed"], 2)
+            sent_req = mock_open.call_args[0][0]
+            sent_body = json.loads(sent_req.data.decode("utf-8"))
+            self.assertEqual(sent_body["rows"], [])
+            self.assertEqual(sent_body["active_urls"], ["https://jobs.ashbyhq.com/whoop/1"])
+            self.assertEqual(sent_body["healthy_ats_boards"], ["whoop", "oura"])
+            self.assertEqual(sent_body["expire_new_after_days"], 21)
+
+        with patch("src.notifiers.urllib.request.urlopen") as mock_open:
+            res = send_to_sheets_webhook([], "https://script.google.com/macros/s/fake/exec")
+            self.assertTrue(res.get("skipped"))
+            mock_open.assert_not_called()
+
+        healthy = healthy_ats_boards(
+            {
+                "sources": {
+                    "greenhouse_boards": ["oura", "broken_gh"],
+                    "lever_boards": ["ro"],
+                    "ashby_boards": ["whoop", "broken_ash"],
+                }
+            },
+            ["greenhouse/broken_gh: HTTP 404", "ashby/broken_ash: timeout"],
+        )
+        self.assertEqual(healthy, ["oura", "ro", "whoop"])
 
         with patch("src.notifiers.urllib.request.urlopen") as mock_open:
             mock_open.return_value = _fake_http_response({"ok": True, "result": {"message_id": 42}})
