@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import List
 
 from .exporters import export_csv, export_json_rows, export_markdown_digest
-from .fetchers import fetch_all_live, load_fixture_jobs
+from .fetchers import fetch_all_live, healthy_ats_boards, load_fixture_jobs
 from .notifiers import send_telegram_digest, send_to_sheets_webhook
 from .scorer import score_jobs
 from .storage import JobStore
@@ -92,14 +92,29 @@ def main(argv: List[str] | None = None) -> int:
         webhook_url = os.environ.get("SHEETS_WEBHOOK_URL", "").strip()
         webhook_secret = os.environ.get("SHEETS_WEBHOOK_SECRET", "").strip()
         if webhook_url:
+            active_urls = None
+            healthy_boards = None
+            if not args.fixtures and raw_jobs:
+                active_urls = sorted({j.url.strip() for j in raw_jobs if j.url and j.url.strip()})
+                healthy_boards = healthy_ats_boards(config, errors)
             try:
-                res = send_to_sheets_webhook(new_jobs, webhook_url, secret=webhook_secret)
+                res = send_to_sheets_webhook(
+                    new_jobs,
+                    webhook_url,
+                    secret=webhook_secret,
+                    active_urls=active_urls,
+                    healthy_ats_boards=healthy_boards,
+                    expire_new_after_days=int(config.get("expire_new_after_days", 21)),
+                )
                 ok = bool(res.get("ok"))
                 appended = res.get("appended", res.get("sent", 0)) if ok else 0
                 err_msg = res.get("error")
                 if ok:
-                    skipped = res.get("skipped_duplicates")
-                    extra = f" skipped_duplicates={skipped}" if skipped else ""
+                    extra_parts: List[str] = []
+                    for key in ("skipped_duplicates", "marked_closed", "marked_expired"):
+                        if res.get(key):
+                            extra_parts.append(f"{key}={res[key]}")
+                    extra = (" " + " ".join(extra_parts)) if extra_parts else ""
                     print(f"Sheets webhook: ok=True appended={appended}{extra}")
                 else:
                     detail = f" error={err_msg}" if err_msg else ""
