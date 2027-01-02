@@ -212,14 +212,29 @@ class JobResearcherPipelineTests(unittest.TestCase):
                 description="Not an internship!",
                 remote_hint=True,
             ),
+            # On-site Trainee Python role must NOT be hard-excluded; should get soft penalty & red flag
+            Job(
+                job_id="onsite_trainee",
+                source="djinni_python_intern",
+                company="djinni_python_intern",
+                title="Trainee / Junior Python Developer (on-site)",
+                location="Ukraine (On-site)",
+                url="https://djinni.co/jobs/794025-trainee-junior-python-developer-on-site/",
+                published_at=self.now,
+                description="Python and SQL office internship in Ukraine.",
+                remote_hint=False,
+            ),
         ]
         scored = score_jobs(noisy_jobs, self.config, now=self.now)
-        self.assertEqual([s.job.job_id for s in scored], ["noise_1"])
-        joined_reasons = " ".join(scored[0].reasons)
+        by_id = {s.job.job_id: s for s in scored}
+        self.assertEqual(set(by_id.keys()), {"noise_1", "onsite_trainee"})
+        joined_reasons = " ".join(by_id["noise_1"].reasons)
         self.assertNotIn("ai(+", joined_reasons)
         self.assertNotIn("medical(+", joined_reasons)
         # 'senior developers' in body must not falsely penalize a Middle BA
-        self.assertEqual(scored[0].red_flags, [])
+        self.assertEqual(by_id["noise_1"].red_flags, [])
+        # On-site trainee stays visible with soft penalty in red_flags
+        self.assertTrue(any("on-site(-15)" in f for f in by_id["onsite_trainee"].red_flags))
 
     def test_telegram_formatting_escaping_and_cap(self) -> None:
         special_job = ScoredJob(

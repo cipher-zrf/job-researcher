@@ -37,9 +37,9 @@ Configured in [`config.json`](config.json):
 
 **Hard filtering principles:**
 - Prioritize **fresh vacancies** (`max_age_days: 7`).
-- Prioritize **Remote** (EU/Global/Ukraine-friendly, async-first) or **Relocation**.
-- Strongly penalize / filter out: cold sales / SDR / BDR, call-center / meeting-heavy roles, Senior/Staff/Principal/Director (5+ years) engineering roles, and US-citizenship-only constraints.
-- Surface potential constraints (e.g. "native/C1 spoken English", "US only", "MD required") in `Red Flags` rather than silently hiding them.
+- Prioritize **Remote** (EU/Global/Ukraine-friendly, async-first) or **Relocation**, but **do not hard-exclude `on-site` / `in-office` roles** (especially Ukraine Trainee/Intern roles): apply a soft penalty (`-15`) and surface the constraint in `Location` / `Red Flags` so the user can review them in the tracker.
+- Strongly penalize / filter out: cold sales / SDR / BDR, call-center / meeting-heavy roles, Senior/Staff/Principal/Director/Lead (5+ years) roles, BAS/1C/ERP/Odoo accounting roles, and US-citizenship-only constraints.
+- Surface potential constraints (e.g. "on-site", "native/C1 spoken English", "US only", "MD required") in `Red Flags` rather than silently hiding them.
 
 ---
 
