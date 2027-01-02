@@ -19,7 +19,12 @@
  */
 
 const SHEET_NAME = "Jobs";
-const LINK_COL_INDEX = 9; // 0-based index of column J ("Link")
+const DATE_FOUND_COL_INDEX = 0; // A ("Date Found")
+const COMPANY_COL_INDEX = 3;    // D ("Company")
+const PUBLISHED_COL_INDEX = 6;  // G ("Published")
+const LINK_COL_INDEX = 9;       // J ("Link")
+const STATUS_COL_INDEX = 10;    // K ("Status")
+const MS_PER_DAY = 86400000;
 
 function doPost(e) {
   try {
@@ -33,8 +38,20 @@ function doPost(e) {
     }
 
     const rows = Array.isArray(payload.rows) ? payload.rows : [];
-    if (rows.length === 0) {
-      return _jsonResponse({ ok: true, appended: 0, skipped_duplicates: 0 });
+    const activeUrls = Array.isArray(payload.active_urls) ? payload.active_urls : [];
+    const healthyBoards = Array.isArray(payload.healthy_ats_boards)
+      ? payload.healthy_ats_boards
+      : [];
+    const expireAfterDays = Number(payload.expire_new_after_days) || 21;
+
+    if (rows.length === 0 && activeUrls.length === 0) {
+      return _jsonResponse({
+        ok: true,
+        appended: 0,
+        skipped_duplicates: 0,
+        marked_closed: 0,
+        marked_expired: 0,
+      });
     }
 
     const spreadsheetId = (props.getProperty("SPREADSHEET_ID") || "").trim();
@@ -49,14 +66,55 @@ function doPost(e) {
     }
     const sheet = ss.getSheetByName(SHEET_NAME) || ss.getSheets()[0];
 
-    // Collect existing URLs from column J for sheet-side deduplication
     const lastRow = sheet.getLastRow();
     const existingUrls = new Set();
+    let markedClosed = 0;
+    let markedExpired = 0;
+
     if (lastRow > 1) {
-      const linkValues = sheet.getRange(2, LINK_COL_INDEX + 1, lastRow - 1, 1).getValues();
-      for (let i = 0; i < linkValues.length; i++) {
-        const val = String(linkValues[i][0] || "").trim();
-        if (val) existingUrls.add(val);
+      const existingData = sheet.getRange(2, 1, lastRow - 1, STATUS_COL_INDEX + 1).getValues();
+      const hasSync = activeUrls.length > 0;
+      const activeUrlSet = new Set();
+      const healthyBoardSet = new Set();
+      if (hasSync) {
+        for (let i = 0; i < activeUrls.length; i++) {
+          const u = String(activeUrls[i] || "").trim();
+          if (u) activeUrlSet.add(u);
+        }
+        for (let i = 0; i < healthyBoards.length; i++) {
+          const b = String(healthyBoards[i] || "").trim().toLowerCase();
+          if (b) healthyBoardSet.add(b);
+        }
+      }
+
+      const nowMs = Date.now();
+      for (let i = 0; i < existingData.length; i++) {
+        const row = existingData[i];
+        const url = String(row[LINK_COL_INDEX] || "").trim();
+        if (url) existingUrls.add(url);
+
+        if (!hasSync || !url || activeUrlSet.has(url)) {
+          continue;
+        }
+
+        // Only update untouched rows in "New" status; never touch Saved/Applied/Interview/etc.
+        const status = String(row[STATUS_COL_INDEX] || "").trim().toLowerCase();
+        if (status !== "new") {
+          continue;
+        }
+
+        const company = String(row[COMPANY_COL_INDEX] || "").trim().toLowerCase();
+        const sheetRowNum = i + 2;
+        if (healthyBoardSet.has(company)) {
+          sheet.getRange(sheetRowNum, STATUS_COL_INDEX + 1).setValue("Closed");
+          markedClosed++;
+        } else {
+          const refDate = _parseSheetDate(row[PUBLISHED_COL_INDEX]) || _parseSheetDate(row[DATE_FOUND_COL_INDEX]);
+          if (refDate && (nowMs - refDate.getTime()) / MS_PER_DAY > expireAfterDays) {
+            sheet.getRange(sheetRowNum, STATUS_COL_INDEX + 1).setValue("Expired");
+            markedExpired++;
+          }
+        }
       }
     }
 
@@ -82,10 +140,23 @@ function doPost(e) {
       ok: true,
       appended: freshRows.length,
       skipped_duplicates: skipped,
+      marked_closed: markedClosed,
+      marked_expired: markedExpired,
     });
   } catch (err) {
     return _jsonResponse({ ok: false, error: String(err) });
   }
+}
+
+function _parseSheetDate(val) {
+  if (!val) return null;
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return val;
+  }
+  const str = String(val).trim();
+  if (!str || str.toLowerCase() === "unknown") return null;
+  const parsed = new Date(str);
+  return isNaN(parsed.getTime()) ? null : parsed;
 }
 
 function _jsonResponse(obj) {
