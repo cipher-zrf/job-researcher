@@ -53,6 +53,10 @@
         "url": "https://djinni.co/jobs/rss/?primary_keyword=Python&exp_level=1y"
       },
       {
+        "name": "djinni_python_2y",
+        "url": "https://djinni.co/jobs/rss/?primary_keyword=Python&exp_level=2y"
+      },
+      {
         "name": "djinni_ba",
         "url": "https://djinni.co/jobs/rss/?primary_keyword=Business+Analyst"
       },
@@ -110,7 +114,13 @@
     "salesforce",
     "bangladesh",
     "india",
-    "philippines"
+    "philippines",
+    "qa engineer",
+    "qa automation",
+    "manual qa",
+    "sdet",
+    "test engineer",
+    "quality assurance engineer"
   ],
   "tracks": {
     "healthtech_ba": {
@@ -160,12 +170,22 @@
         "trainee",
         "junior python",
         "python intern",
+        "python developer",
+        "python engineer",
+        "ai automation",
+        "automation engineer",
+        "workflow automation",
+        "ai engineer",
+        "ai agent",
+        "ai agents",
         "entry-level",
         "entry level",
         "junior developer",
+        "junior engineer",
+        "junior backend",
+        "junior software",
         "junior automation",
         "junior data",
-        "junior qa",
         "apprentice",
         "graduate engineer",
         "bioinformatics intern"
@@ -223,9 +243,9 @@
     "on-site": -15,
     "onsite": -15,
     "in-office": -15,
-    "on-site only": -15,
-    "in-office 5 days": -20,
-    "5 days in office": -20,
+    "on-site only": -25,
+    "in-office 5 days": -25,
+    "5 days in office": -25,
     "md required": -45,
     "licensed physician": -50,
     "active medical license": -50,
