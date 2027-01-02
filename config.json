@@ -110,10 +110,7 @@
     "salesforce",
     "bangladesh",
     "india",
-    "philippines",
-    "on-site",
-    "onsite",
-    "in-office"
+    "philippines"
   ],
   "tracks": {
     "healthtech_ba": {
@@ -223,9 +220,12 @@
     "must reside in the us": -45,
     "united states only": -45,
     "us only": -40,
-    "on-site only": -35,
-    "in-office 5 days": -35,
-    "5 days in office": -35,
+    "on-site": -15,
+    "onsite": -15,
+    "in-office": -15,
+    "on-site only": -15,
+    "in-office 5 days": -20,
+    "5 days in office": -20,
     "md required": -45,
     "licensed physician": -50,
     "active medical license": -50,
