@@ -39,15 +39,23 @@ def send_to_sheets_webhook(
     webhook_url: str,
     secret: str = "",
     timeout: int = 15,
+    active_urls: List[str] | None = None,
+    healthy_ats_boards: List[str] | None = None,
+    expire_new_after_days: int = 21,
 ) -> Dict[str, Any]:
-    """POST net-new tracker rows to a Google Apps Script Web App webhook."""
-    if not scored_jobs:
+    """POST net-new tracker rows (and optional active-URL status sync) to Apps Script webhook."""
+    has_sync = bool(active_urls)
+    if not scored_jobs and not has_sync:
         return {"ok": True, "sent": 0, "skipped": True}
 
     rows = to_tracker_rows(scored_jobs)
     payload: Dict[str, Any] = {"rows": rows}
     if secret:
         payload["secret"] = secret
+    if has_sync:
+        payload["active_urls"] = active_urls
+        payload["healthy_ats_boards"] = healthy_ats_boards or []
+        payload["expire_new_after_days"] = int(expire_new_after_days)
 
     raw_response = _post_json(webhook_url, payload, timeout=timeout)
     try:

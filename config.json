@@ -1,6 +1,7 @@
 {
   "max_age_days": 7,
   "min_score": 35,
+  "expire_new_after_days": 21,
   "sources": {
     "greenhouse_boards": [
       "oura",
