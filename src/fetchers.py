@@ -256,6 +256,28 @@ def fetch_all_live(config: Dict[str, Any]) -> tuple[List[Job], List[str]]:
     return collected, errors
 
 
+def healthy_ats_boards(config: Dict[str, Any], errors: Iterable[str]) -> List[str]:
+    """Return lowercased ATS board slugs (Greenhouse/Lever/Ashby) that fetched without error."""
+    sources = config.get("sources", {})
+    err_prefixes = set()
+    for err in errors:
+        prefix = err.split(":", 1)[0].strip().lower()
+        if prefix:
+            err_prefixes.add(prefix)
+
+    healthy: set[str] = set()
+    for platform, key in (
+        ("greenhouse", "greenhouse_boards"),
+        ("lever", "lever_boards"),
+        ("ashby", "ashby_boards"),
+    ):
+        for board in sources.get(key, []):
+            slug = str(board).strip().lower()
+            if slug and f"{platform}/{slug}" not in err_prefixes:
+                healthy.add(slug)
+    return sorted(healthy)
+
+
 def load_fixture_jobs(fixture_path: str) -> List[Job]:
     """Load local fixture JSON for offline testing & demos."""
     with open(fixture_path, "r", encoding="utf-8") as fh:
